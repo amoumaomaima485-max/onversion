@@ -1,0 +1,60 @@
+"""api.py — Recherche d'un Pokémon via l'API gratuite PokéAPI (sans clé)."""
+
+import requests
+
+URL = "https://pokeapi.co/api/v2/pokemon/"
+
+
+def chercher_pokemon(nom):
+    """Récupère nom, type principal et PV (HP) d'un Pokémon sur PokéAPI.
+    Renvoie un dictionnaire ou None en cas d'erreur / introuvable.
+    """
+    nom_propre = str(nom).strip().lower()
+    if not nom_propre:
+        print("  Le nom du Pokémon est vide.")
+        return None
+
+    try:
+        reponse = requests.get(f"{URL}{nom_propre}", timeout=10)
+    except requests.exceptions.RequestException:
+        print("  Erreur réseau : impossible de contacter PokéAPI.")
+        return None
+
+    if reponse.status_code == 404:
+        print(f"  Pokémon « {nom_propre} » introuvable.")
+        return None
+    if reponse.status_code != 200:
+        print(f"  Erreur serveur (code {reponse.status_code}).")
+        return None
+
+    try:
+        data = reponse.json()
+    except ValueError:
+        print("  Réponse JSON invalide.")
+        return None
+
+    types = data.get("types") or []
+    type_principal = "Inconnu"
+    if types and isinstance(types[0], dict):
+        t_info = types[0].get("type") or {}
+        type_principal = str(t_info.get("name") or "Inconnu")
+
+    pv = 0
+    stats = data.get("stats") or []
+    for st in stats:
+        if isinstance(st, dict):
+            s_info = st.get("stat") or {}
+            if s_info.get("name") == "hp":
+                try:
+                    pv = int(st.get("base_stat", 0))
+                except (TypeError, ValueError):
+                    pv = 0
+                break
+
+    nom_officiel = str(data.get("name") or nom_propre).capitalize()
+
+    return {
+        "nom": nom_officiel,
+        "type": type_principal,
+        "pv": pv,
+    }
