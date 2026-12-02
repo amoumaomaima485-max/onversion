@@ -1,0 +1,26 @@
+import api
+import donnees
+
+def ajouter(cartes):
+    nom = input("Nom du Pokémon : ").strip()
+    if not nom:
+        print("  Nom vide.")
+        return
+
+    carte = api.chercher_pokemon(nom)
+    if carte:
+        cartes.append(carte)
+        donnees.sauvegarder(cartes)
+        print(f"  Carte ajoutée : {carte['nom']} | Type : {carte['type']} | PV : {carte['pv']}")
+
+
+def chercher(cartes):
+    if not cartes:
+        print("  Aucune carte dans la collection.")
+        return
+    recherche = input("Nom à chercher : ").strip().lower()
+    trouvees = [c for c in cartes if recherche in str(c.get("nom", "")).lower()]
+    if trouvees:
+        afficher(trouvees)
+    else:
+        print("  Aucune carte trouvée.")
